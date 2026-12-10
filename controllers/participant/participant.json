@@ -1,8 +1,8 @@
 {
-  "name": "My name",
-  "description": "Description of my robot controller program.",
-  "team": ["Name of Team Member 1", "Name of Team Member 2", "etc."],
-  "organization": "My Company or University",
-  "country": "ISO 3166-1 alpha-2 country code",
+  "name": "Pehlivan",
+  "description": "Finds the opponent by color, walks into it with the inverse-kinematics gait, backs off at the ring edge, gets up after falls.",
+  "team": ["civannasanli"],
+  "organization": "",
+  "country": "",
   "programming": "Python"
 }

@@ -1,3 +1,4 @@
 .vscode
 *.pyc
 .flake8
+.arena/

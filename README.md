@@ -1,3 +1,36 @@
+# Pehlivan: NAO wrestling controller
+
+This repository is an entry to the [Humanoid Robot Wrestling Competition](https://webots.cloud/AcrEbH3).
+[controllers/participant/participant.py](controllers/participant/participant.py) controls the NAO robot:
+
+- it finds the opponent by its color (blue or red) in the top camera image,
+- it walks into the opponent with the inverse-kinematics gait of [controllers/utils](controllers/utils) to push it out of the ring or knock it down,
+- it backs off when the bottom camera sees the wooden floor outside the ring,
+- it gets up after a fall.
+
+`np.Inf` in [controllers/utils/kinematics.py](controllers/utils/kinematics.py) was replaced by `np.inf`: the original crashes the gait with NumPy 2.
+
+### Local results
+
+Games against the Cyberbotics demo controllers, 2 games on each side (24 games), Webots R2023b:
+
+| Opponent | Alice | Bob | Charlie | David | Eve | Fatima | Total |
+|----------|-------|-----|---------|-------|-----|--------|-------|
+| Won      | 4/4   | 3/4 | 4/4     | 1/4   | 3/4 | 1/4    | 16/24 |
+
+The robots run with `synchronization FALSE` (as in the competition), so results vary from run to run.
+
+To reproduce, install [Webots R2023b](https://github.com/cyberbotics/webots/releases/tag/R2023b) and the Python packages
+(`pip install numpy opencv-python scipy ahrs`), then run `python tools/arena.py --repeat 2 --record`.
+Results are printed and stored in `.arena/` (logs, HTML animations to open through a local web server, e.g. `python -m http.server`).
+
+### Online evaluation
+
+On December 10th, 2026, the webots.cloud evaluation service failed with a server-side error (`run_competition.php`, line 39), and the competition leaderboard has not been updated since October 2023.
+Pushing to `main` still triggers the [Trigger Evaluation](.github/workflows/trigger.yml) workflow, but no game is played online.
+
+---
+
 <span id="title">
 
 # IROS 2023 Wrestling Competition

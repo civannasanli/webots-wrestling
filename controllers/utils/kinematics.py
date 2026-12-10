@@ -248,7 +248,7 @@ class Kinematics:
         elif len(combinations) != 1:
             print('Number of combination different than one:', combinations)
             # compute the distance between the different combinations and the previous joints and return the closest one
-            shortest_distance = np.Inf
+            shortest_distance = np.inf  # np.Inf was removed in NumPy 2.0
             best_index = -1
             for i, combination in enumerate(combinations):
                 distance = np.linalg.norm(
