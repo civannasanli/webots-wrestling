@@ -1,33 +1,52 @@
-# Pehlivan: NAO wrestling controller
+# Pehlivan: LLM-controlled NAO wrestler
 
 This repository is an entry to the [Humanoid Robot Wrestling Competition](https://webots.cloud/AcrEbH3).
-[controllers/participant/participant.py](controllers/participant/participant.py) controls the NAO robot:
+In [controllers/participant/participant.py](controllers/participant/participant.py), a language model (LLM) decides how the NAO robot moves:
 
-- it finds the opponent by its color (blue or red) in the top camera image,
-- it walks into the opponent with the inverse-kinematics gait of [controllers/utils](controllers/utils) to push it out of the ring or knock it down,
-- it backs off when the bottom camera sees the wooden floor outside the ring,
-- it gets up after a fall.
+1. **Perception (code):** the controller finds the opponent by its color in the top camera image (horizontal position and apparent size) and checks whether the bottom camera sees the wooden floor outside the ring.
+2. **Decision (LLM):** several times per second, it describes the situation in text and asks a local LLM, [Ollama](https://ollama.com) with the `qwen2.5:3b` model, which move to make: `forward`, `forward_left`, `forward_right`, `turn_left`, `turn_right` or `backward`.
+   The model answers in JSON with a short reason. The prompt gives it the goal, five decision rules and seven solved examples.
+3. **Execution (code):** the move is walked with the inverse-kinematics gait of [controllers/utils](controllers/utils) until the next answer.
+   The LLM runs in a background thread, so the robot keeps walking while it thinks (0.4 to 0.8 s per answer).
+
+Two reflexes stay in code because they must be immediate: getting up after a fall, and stepping back when the ring edge is right in front of the feet.
+
+Decisions printed by the controller during a game:
+
+```
+[  0.80 s] Time left: 180 s. | Ring edge: not ahead. | Opponent: visible straight ahead, at medium distance (position +0.00). | Current move: turn_left. -> forward (rule 5: opponent straight ahead) [621 ms]
+[  2.97 s] Time left: 177 s. | Ring edge: not ahead. | Opponent: visible slightly to the left, at medium distance (position -0.44). | Current move: forward_right. -> forward_left (rule 4: opponent slightly to the left) [684 ms]
+[  5.08 s] Time left: 175 s. | Ring edge: not ahead. | Opponent: visible far to the right, at medium distance (position +0.90). | Current move: turn_right. -> turn_right (rule 3: opponent far to the right) [771 ms]
+[  7.81 s] Time left: 172 s. | Ring edge: not ahead. | Opponent: not visible, last seen 0 s ago on the left. | Current move: turn_left. -> turn_left (rule 2: last seen on the left) [436 ms]
+```
 
 `np.Inf` in [controllers/utils/kinematics.py](controllers/utils/kinematics.py) was replaced by `np.inf`: the original crashes the gait with NumPy 2.
 
 ### Local results
 
-Games against the Cyberbotics demo controllers, 2 games on each side (24 games), Webots R2023b:
+Games against the Cyberbotics demo controllers, 2 games on each side of the ring (24 games), Webots R2023b:
 
-| Opponent | Alice | Bob | Charlie | David | Eve | Fatima | Total |
-|----------|-------|-----|---------|-------|-----|--------|-------|
-| Won      | 4/4   | 3/4 | 4/4     | 1/4   | 3/4 | 1/4    | 16/24 |
+| Opponent                                    | Alice | Bob | Charlie | David | Eve | Fatima | Total |
+|---------------------------------------------|-------|-----|---------|-------|-----|--------|-------|
+| LLM-controlled (this version)               | 3/4   | 4/4 | 4/4     | 3/4   | 0/4 | 1/4    | 15/24 |
+| Same perception with fixed rules (`06c6db5`) | 4/4   | 3/4 | 4/4     | 1/4   | 3/4 | 1/4    | 16/24 |
 
 The robots run with `synchronization FALSE` (as in the competition), so results vary from run to run.
 
-To reproduce, install [Webots R2023b](https://github.com/cyberbotics/webots/releases/tag/R2023b) and the Python packages
-(`pip install numpy opencv-python scipy ahrs`), then run `python tools/arena.py --repeat 2 --record`.
-Results are printed and stored in `.arena/` (logs, HTML animations to open through a local web server, e.g. `python -m http.server`).
+To reproduce:
+
+1. Install [Webots R2023b](https://github.com/cyberbotics/webots/releases/tag/R2023b) and the Python packages: `pip install numpy opencv-python scipy ahrs`.
+2. Install [Ollama](https://ollama.com/download) and download the model: `ollama pull qwen2.5:3b`. The first request loads the model, which can take a minute.
+3. Run `python tools/arena.py --repeat 2 --jobs 2`, or open `worlds/wrestling.wbt` in Webots and read the decisions in the console.
+
+Results are printed and stored in `.arena/`. `--record` also saves HTML animations, to open through a local web server (e.g. `python -m http.server`).
+Another model can be used with the `LLM_MODEL` environment variable (e.g. `LLM_MODEL=qwen2.5:7b`).
 
 ### Online evaluation
 
 On December 10th, 2026, the webots.cloud evaluation service failed with a server-side error (`run_competition.php`, line 39), and the competition leaderboard has not been updated since October 2023.
 Pushing to `main` still triggers the [Trigger Evaluation](.github/workflows/trigger.yml) workflow, but no game is played online.
+The online runner would not have an LLM server anyway: the LLM-controlled version only runs locally.
 
 ---
 
